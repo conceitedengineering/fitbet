@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { settle, pools, apportion, projectedReturn, validateStake, effort } from '../public/shared/core.js';
+import { settle, pools, apportion, projectedReturn, validateStake, effort } from '../shared/core.js';
 
 const bet = (userId, side, exercise, reps) => ({ userId, side, exercise, reps });
 const total = (rows) => rows.reduce((s, r) => s + r.reps, 0);

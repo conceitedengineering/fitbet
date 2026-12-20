@@ -35,7 +35,7 @@ def draw(size, safe=1.0, rounded=False):
             x += direction * (w + gap)
     return img.resize((size, size), Image.LANCZOS)
 
-out = 'public/icons'
+out = 'web/public/icons'
 draw(192).save(f'{out}/icon-192.png')
 draw(512).save(f'{out}/icon-512.png')
 draw(512, safe=0.78).save(f'{out}/icon-maskable-512.png')

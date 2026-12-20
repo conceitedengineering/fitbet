@@ -1,0 +1,108 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+/* Fitbet on shadcn/ui. Chalk and graphite, with bumper-plate colours that
+   carry meaning: blue is yes, red is no, yellow is reps owed, green is paid. */
+
+@font-face { font-family: Barlow; src: url(/fonts/barlow-latin-400-normal.woff2) format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: Barlow; src: url(/fonts/barlow-latin-500-normal.woff2) format('woff2'); font-weight: 500; font-display: swap; }
+@font-face { font-family: Barlow; src: url(/fonts/barlow-latin-600-normal.woff2) format('woff2'); font-weight: 600; font-display: swap; }
+@font-face { font-family: 'Barlow Condensed'; src: url(/fonts/barlow-condensed-latin-600-normal.woff2) format('woff2'); font-weight: 600; font-display: swap; }
+@font-face { font-family: 'Barlow Condensed'; src: url(/fonts/barlow-condensed-latin-700-normal.woff2) format('woff2'); font-weight: 700; font-display: swap; }
+@font-face { font-family: 'Barlow Condensed'; src: url(/fonts/barlow-condensed-latin-800-normal.woff2) format('woff2'); font-weight: 800; font-display: swap; }
+@font-face { font-family: 'Barlow Condensed'; src: url(/fonts/barlow-condensed-latin-800-italic.woff2) format('woff2'); font-weight: 800; font-style: italic; font-display: swap; }
+
+:root {
+  --radius: 0.75rem;
+  --background: #eceff2;
+  --foreground: #22252a;
+  --card: #fbfcfc;
+  --card-foreground: #22252a;
+  --popover: #ffffff;
+  --popover-foreground: #22252a;
+  --primary: #22252a;
+  --primary-foreground: #f3f5f7;
+  --secondary: #e0e4e8;
+  --secondary-foreground: #22252a;
+  --muted: #e0e4e8;
+  --muted-foreground: #5c626b;
+  --accent: #e0e4e8;
+  --accent-foreground: #22252a;
+  --destructive: #c8203a;
+  --border: #d8dde2;
+  --input: #cfd5db;
+  --ring: #2459e0;
+
+  --yes: #2459e0;
+  --yes-foreground: #ffffff;
+  --yes-ink: #1a43ad;
+  --no: #e0283c;
+  --no-foreground: #ffffff;
+  --no-ink: #b31d2e;
+  --owed: #f4c21b;
+  --owed-ink: #6f5200;
+  --paid: #1e9e5a;
+  --paid-foreground: #ffffff;
+  --paid-ink: #12643a;
+}
+
+@theme inline {
+  --font-sans: Barlow, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Barlow Condensed', 'Arial Narrow', ui-sans-serif, sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-yes: var(--yes);
+  --color-yes-foreground: var(--yes-foreground);
+  --color-yes-ink: var(--yes-ink);
+  --color-no: var(--no);
+  --color-no-foreground: var(--no-foreground);
+  --color-no-ink: var(--no-ink);
+  --color-owed: var(--owed);
+  --color-owed-ink: var(--owed-ink);
+  --color-paid: var(--paid);
+  --color-paid-foreground: var(--paid-foreground);
+  --color-paid-ink: var(--paid-ink);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * { @apply border-border outline-ring/50; }
+  html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+  body { @apply bg-background text-foreground font-sans antialiased; font-variant-numeric: tabular-nums; }
+  h1, h2, h3 { text-wrap: balance; }
+}
+
+/* The wordmark's underline is a bar with a blue and a red plate on it. */
+.wordmark {
+  padding-bottom: 0.2rem;
+  background:
+    linear-gradient(var(--yes), var(--yes)) left 0.15rem bottom 0 / 0.3rem 0.55rem no-repeat,
+    linear-gradient(var(--no), var(--no)) right 0.15rem bottom 0 / 0.3rem 0.55rem no-repeat,
+    linear-gradient(currentColor, currentColor) left bottom 0.2rem / 100% 0.14rem no-repeat;
+}
+
+.pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }
+.pt-safe { padding-top: env(safe-area-inset-top, 0px); }
+
+@keyframes rec-blink { 50% { opacity: 0.25; } }
+.rec-dot { animation: rec-blink 1s steps(2) infinite; }
+@media (prefers-reduced-motion: reduce) { .rec-dot { animation: none; } }
