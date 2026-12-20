@@ -1,6 +1,6 @@
 // Fitbet service worker: keeps the app shell available offline.
 // The API is always network-only, so balances and markets are never stale.
-const VERSION = 'fitbet-v2';
+const VERSION = 'fitbet-v3';
 // Relative to this file, so the app works at / and under a subpath like /fitbet/.
 const SHELL = [
   './',

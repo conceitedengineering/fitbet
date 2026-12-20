@@ -164,8 +164,12 @@ p { margin: 0 0 0.75rem; max-width: var(--measure); }
 .odds small { display: block; font: 600 var(--s-1)/1.2 var(--text); color: var(--graphite-3); letter-spacing: 0; }
 .odds.yes { color: var(--yes-ink); }
 .odds.no { color: var(--no-ink); text-align: right; }
+/* On a market page the bar gets its own full-width row under the two odds. */
+.barbell.big { grid-template-columns: 1fr 1fr; grid-template-areas: 'yes no' 'bar bar'; gap: 0.5rem 1rem; }
 .barbell.big .odds { font-size: var(--s5); }
-.barbell.big { gap: 1.25rem; }
+.barbell.big .odds.yes { grid-area: yes; }
+.barbell.big .odds.no { grid-area: no; }
+.barbell.big .barbell-figure { grid-area: bar; margin-top: 0.25rem; }
 .barbell .plate { transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); transform-box: fill-box; transform-origin: center; }
 .barbell .plate.new { transform: scaleY(0.2); }
 @media (prefers-reduced-motion: reduce) { .barbell .plate { transition: none; } }

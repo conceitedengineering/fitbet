@@ -212,7 +212,7 @@ async function marketView(id) {
     h('a', { class: 'back', href: '#/' }, 'Markets'),
     h('h1', {}, m.question),
     m.details ? h('p', { class: 'details' }, m.details) : null,
-    h('p', { class: 'muted small' }, `Made by ${m.creator.name}. `, m.status === 'open' ? when(m.closesAt) : resolvedLine(m), '.')
+    h('p', { class: 'muted small' }, `Made by ${m.creator.name}. `, m.status === 'open' ? `Betting ${when(m.closesAt)}` : resolvedLine(m), '.')
   );
 
   const left = h(
