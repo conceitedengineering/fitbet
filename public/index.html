@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Fitbet</title>
+  <meta name="description" content="Bet on yes or no questions with your friends. Stake push-ups, not money, and pay up on video.">
+  <meta name="theme-color" content="#22252a">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" href="/icons/favicon-64.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Fitbet">
+  <link rel="preload" href="/fonts/barlow-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/barlow-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="wordmark" href="#/" aria-label="Fitbet home">fitbet</a>
+    <nav class="tabs" aria-label="Main">
+      <a href="#/" data-tab="markets">Markets</a>
+      <a href="#/ledger" data-tab="ledger">Ledger</a>
+      <a href="#/new" data-tab="new" class="tab-new">New market</a>
+    </nav>
+    <button class="me" id="me" type="button" hidden></button>
+  </header>
+  <main id="view" tabindex="-1"></main>
+  <div class="offline" id="offline" role="status" hidden>You’re offline. Markets will update when you reconnect.</div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
