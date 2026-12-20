@@ -1,5 +1,5 @@
 // Camera, recording and live video for paying up reps.
-import { api } from './api.js';
+import { api, backend } from './api.js';
 
 const ICE = [{ urls: 'stun:stun.l.google.com:19302' }];
 
@@ -67,24 +67,90 @@ export class Recorder {
   }
 }
 
+/** Signalling through the Fitbet server, over server-sent events. */
+class ServerTransport {
+  constructor(id) {
+    this.id = id;
+    this.es = new EventSource(`/api/obligations/${id}/live/events`);
+  }
+  on(event, fn) {
+    this.es.addEventListener(event, (e) => fn(JSON.parse(e.data)));
+  }
+  send(type, payload) {
+    return api.signal(this.id, type, payload).catch(() => {});
+  }
+  close() {
+    this.es.close();
+  }
+}
+
+/**
+ * Signalling between tabs of the same browser, for the static build with no
+ * server. Open Fitbet in two tabs, signed in as the two people, to try it.
+ */
+class TabTransport {
+  constructor(id, role) {
+    this.id = id;
+    this.role = role;
+    this.fns = {};
+    this.ch = new BroadcastChannel(`fitbet-live-${id}`);
+    this.events = new BroadcastChannel('fitbet-events');
+    this.ch.onmessage = ({ data: m }) => {
+      if (m.role === role) return;
+      if (m.t === 'join') {
+        this.emit('peer', { role: m.role, online: true });
+        this.ch.postMessage({ t: 'here', role });
+      } else if (m.t === 'here') this.emit('peer', { role: m.role, online: true });
+      else if (m.t === 'leave') this.emit('peer', { role: m.role, online: false });
+      else if (m.t === 'signal') this.emit('signal', { type: m.type, payload: m.payload });
+    };
+    this.events.onmessage = ({ data: m }) => m.obligationId === id && this.emit(m.event, m.data);
+    this.onHide = () => this.ch.postMessage({ t: 'leave', role });
+    addEventListener('pagehide', this.onHide);
+    queueMicrotask(() => {
+      this.emit('hello', { role });
+      this.ch.postMessage({ t: 'join', role });
+    });
+  }
+  on(event, fn) {
+    (this.fns[event] ||= []).push(fn);
+  }
+  emit(event, data) {
+    (this.fns[event] || []).forEach((fn) => fn(data));
+  }
+  send(type, payload) {
+    this.ch.postMessage({ t: 'signal', role: this.role, type, payload });
+    return Promise.resolve();
+  }
+  close() {
+    this.onHide();
+    removeEventListener('pagehide', this.onHide);
+    this.ch.close();
+    this.events.close();
+  }
+}
+
+/** True when live sessions can only run between tabs on this device. */
+export const liveIsSameDevice = backend === 'local';
+
 /**
  * One side of a live session. The person paying up is the host and sends
- * video; the person owed is the viewer and only receives.
- * Signalling runs through the Fitbet server; video goes peer to peer.
+ * video; the person owed is the viewer and only receives. Video goes peer
+ * to peer; only the setup messages pass through the transport.
  */
 export class LiveLink {
-  constructor(obligationId, { onRemoteStream, onPeer, onReps, onProof, onReview } = {}) {
+  constructor(obligationId, role, { onRemoteStream, onPeer, onReps, onProof, onReview } = {}) {
     this.id = obligationId;
+    this.role = role;
     this.handlers = { onRemoteStream, onPeer, onReps, onProof, onReview };
     this.stream = null;
     this.pc = null;
-    this.role = null;
-    this.es = new EventSource(`/api/obligations/${obligationId}/live/events`);
-    this.es.addEventListener('hello', (e) => (this.role = JSON.parse(e.data).role));
-    this.es.addEventListener('peer', (e) => this.onPeer(JSON.parse(e.data)));
-    this.es.addEventListener('signal', (e) => this.onSignal(JSON.parse(e.data)));
-    this.es.addEventListener('proof', (e) => this.handlers.onProof?.(JSON.parse(e.data)));
-    this.es.addEventListener('review', (e) => this.handlers.onReview?.(JSON.parse(e.data)));
+    this.peerOnline = false;
+    this.t = backend === 'local' ? new TabTransport(obligationId, role) : new ServerTransport(obligationId);
+    this.t.on('peer', (d) => this.onPeer(d));
+    this.t.on('signal', (d) => this.onSignal(d));
+    this.t.on('proof', (d) => this.handlers.onProof?.(d));
+    this.t.on('review', (d) => this.handlers.onReview?.(d));
   }
 
   /** Host only: the camera stream to share. */
@@ -94,16 +160,17 @@ export class LiveLink {
   }
 
   onPeer({ role, online }) {
-    if (role === (this.role === 'host' ? 'viewer' : 'host')) this.peerOnline = online;
+    if (role === this.role) return;
+    this.peerOnline = online;
     this.handlers.onPeer?.({ role, online });
-    if (this.role === 'host' && role === 'viewer' && online && this.stream) this.call();
+    if (this.role === 'host' && online && this.stream) this.call();
     if (!online) this.closePeer();
   }
 
   newPeer() {
     this.closePeer();
     const pc = new RTCPeerConnection({ iceServers: ICE });
-    pc.onicecandidate = (e) => e.candidate && api.signal(this.id, 'ice', e.candidate.toJSON()).catch(() => {});
+    pc.onicecandidate = (e) => e.candidate && this.t.send('ice', e.candidate.toJSON());
     pc.ontrack = (e) => this.handlers.onRemoteStream?.(e.streams[0]);
     this.pc = pc;
     return pc;
@@ -111,10 +178,10 @@ export class LiveLink {
 
   async call() {
     const pc = this.newPeer();
-    this.stream.getTracks().forEach((t) => pc.addTrack(t, this.stream));
+    this.stream.getTracks().forEach((tr) => pc.addTrack(tr, this.stream));
     const offer = await pc.createOffer();
     await pc.setLocalDescription(offer);
-    await api.signal(this.id, 'offer', { type: offer.type, sdp: offer.sdp });
+    await this.t.send('offer', { type: offer.type, sdp: offer.sdp });
   }
 
   async onSignal({ type, payload }) {
@@ -124,7 +191,7 @@ export class LiveLink {
         await pc.setRemoteDescription(payload);
         const answer = await pc.createAnswer();
         await pc.setLocalDescription(answer);
-        await api.signal(this.id, 'answer', { type: answer.type, sdp: answer.sdp });
+        await this.t.send('answer', { type: answer.type, sdp: answer.sdp });
       } else if (type === 'answer' && this.pc) {
         await this.pc.setRemoteDescription(payload);
       } else if (type === 'ice' && this.pc) {
@@ -140,7 +207,7 @@ export class LiveLink {
   }
 
   sendReps(count) {
-    api.signal(this.id, 'reps', { count }).catch(() => {});
+    this.t.send('reps', { count });
   }
 
   closePeer() {
@@ -149,8 +216,8 @@ export class LiveLink {
   }
 
   close() {
-    if (this.role === 'host') api.signal(this.id, 'bye', null).catch(() => {});
+    if (this.role === 'host') this.t.send('bye', null);
     this.closePeer();
-    this.es.close();
+    this.t.close();
   }
 }

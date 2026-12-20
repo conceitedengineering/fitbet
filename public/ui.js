@@ -1,5 +1,5 @@
 // Small DOM helpers and the barbell odds figure.
-import { EXERCISES, repLabel } from '/shared/core.js';
+import { EXERCISES, repLabel } from './shared/core.js';
 
 export function h(tag, attrs = {}, ...children) {
   const el = document.createElement(tag);

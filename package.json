@@ -4,12 +4,16 @@
   "private": true,
   "description": "A prediction market where you stake exercise reps instead of money, settled with video proof.",
   "type": "module",
-  "engines": { "node": ">=22.13" },
+  "engines": {
+    "node": ">=22.13"
+  },
   "scripts": {
     "start": "node --disable-warning=ExperimentalWarning src/server.js",
     "dev": "node --disable-warning=ExperimentalWarning --watch src/server.js",
     "seed": "node --disable-warning=ExperimentalWarning src/seed.js",
-    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js"
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js",
+    "build:pages": "node tools/build-pages.mjs",
+    "preview:pages": "node tools/build-pages.mjs && node tools/serve-static.mjs dist"
   },
   "dependencies": {
     "express": "^5.1.0"

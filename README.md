@@ -6,6 +6,11 @@ There is no currency anywhere in the app: no money, no tokens, no payments.
 
 It's a progressive web app, so it runs in any modern browser and installs to the home screen on iPhone, Android and desktop.
 
+## Two ways to run it
+
+- **Web demo (GitHub Pages).** The whole app runs in your browser: data is kept in local storage, videos in IndexedDB, and the five demo friends and markets load on first visit. Each browser tab can be signed in as a different person, so open two tabs to play both sides. Live video works between two tabs on the same device; across two phones it needs the server version. Pushing to `main` builds and deploys it with `.github/workflows/pages.yml`.
+- **Server version.** Node and SQLite, shared between everyone who connects, with live video between different devices. This is what native apps would talk to.
+
 ## Run it locally
 
 You need Node 22.13 or newer. There's one dependency (Express) and no build step. The database is SQLite through Node's built-in `node:sqlite`.
@@ -19,8 +24,10 @@ npm start        # http://localhost:3000
 Open http://localhost:3000, pick a person and you're in. Open a second browser (or a private window) as someone else to play the other side.
 
 ```sh
-npm test         # settling logic and API tests
-npm run dev      # restarts the server when files change
+npm test               # settling logic, server API and in-browser API tests
+npm run dev            # restarts the server when files change
+npm run build:pages    # builds the web demo into dist/
+npm run preview:pages  # builds it and serves it at http://localhost:4173/fitbet/
 ```
 
 Settings, all optional:
@@ -51,7 +58,7 @@ Then open `https://192.168.1.20:3000` on the phone (the phone has to trust the m
 4. The person who made the market calls the result: yes, no, or called off.
 5. Settling: every loser owes exactly the reps they staked, in the exercise they staked. Those reps are split between the winners in proportion to each winner's effort, rounded so the total never changes. If nobody was on the losing side, or nobody was on the winning side, nobody owes anything. A called-off market owes nothing.
 
-The logic lives in `shared/core.js`, which the server and the browser both load, and it's covered by `test/core.test.js`.
+The logic lives in `public/shared/core.js`, which the server and the browser both load, and it's covered by `test/core.test.js`.
 
 ## Paying up
 
@@ -66,14 +73,17 @@ The person owed approves the video, or asks for a redo with a note. Only they ca
 ## Project layout
 
 ```
-shared/core.js     Exercises, odds, projected returns, settling (pure functions)
+public/shared/core.js       Exercises, odds, projected returns, settling (pure functions)
+public/shared/seed-data.js  Demo people and markets
+public/local-api.js         The same API running in the browser, for the web demo
 src/app.js         HTTP API, video uploads, live session signalling
 src/db.js          SQLite schema
 src/server.js      Starts the server (http, or https with a certificate)
 src/seed.js        Resets data/fitbet.db with demo people and markets
 public/            The web app: index.html, app.js (screens), ui.js (barbell and helpers),
                    video.js (camera, recorder, live), api.js, styles.css, sw.js, manifest
-tools/make-icons.py  Redraws the app icons (needs Pillow)
+tools/build-pages.mjs  Builds the web demo into dist/
+tools/make-icons.py    Redraws the app icons (needs Pillow)
 test/              node:test suites
 ```
 
@@ -112,4 +122,4 @@ Errors come back as `{ "error": "message" }` with a 4xx status.
 - **Automatic rep counting.** Reps are counted by tapping. Pose detection in the browser could count them and help the reviewer.
 - **Native apps.** Not started; the API above is meant to serve them.
 
-Not deployed anywhere. Fonts are Barlow and Barlow Condensed (SIL Open Font License, `public/fonts/OFL.txt`), served from the app so it works offline.
+Fonts are Barlow and Barlow Condensed (SIL Open Font License, `public/fonts/OFL.txt`), served from the app so it works offline.

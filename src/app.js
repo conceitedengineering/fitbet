@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { EXERCISES, pools, settle, validateStake, isExercise } from '../shared/core.js';
+import { EXERCISES, pools, settle, validateStake, isExercise } from '../public/shared/core.js';
 import { tx } from './db.js';
 
 const ROOT = resolve(fileURLToPath(import.meta.url), '../..');
@@ -33,7 +33,6 @@ export function createApp(db, { uploadsDir = join(ROOT, 'data/uploads'), now = (
 
   app.use(express.json({ limit: '64kb' }));
   app.use(express.static(join(ROOT, 'public')));
-  app.use('/shared', express.static(join(ROOT, 'shared')));
   app.use('/media', express.static(uploadsDir, { fallthrough: false }));
 
   // Demo sign-in: whoever you pick, you are. Good enough for a local build.

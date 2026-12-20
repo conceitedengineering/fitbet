@@ -1,10 +1,11 @@
-// Thin client for the Fitbet HTTP API. Native apps can call the same endpoints.
-export class ApiError extends Error {
-  constructor(status, message) {
-    super(message);
-    this.status = status;
-  }
-}
+// Client for the Fitbet API. With the server running it talks HTTP (native
+// apps can call the same endpoints). The static GitHub Pages build sets
+// <meta name="fitbet-backend" content="local"> and runs the API in the browser.
+import { ApiError } from './api-error.js';
+import { createLocalApi, browserStores } from './local-api.js';
+
+export { ApiError };
+export const backend = document.querySelector('meta[name="fitbet-backend"]')?.content === 'local' ? 'local' : 'server';
 
 async function request(method, path, body, headers = {}) {
   const init = { method, credentials: 'same-origin', headers: { ...headers } };
@@ -25,7 +26,8 @@ async function request(method, path, body, headers = {}) {
   return data;
 }
 
-export const api = {
+const serverApi = {
+  mode: 'server',
   me: () => request('GET', '/api/me'),
   users: () => request('GET', '/api/users'),
   signIn: (handle, name) => request('POST', '/api/session', { handle, name }),
@@ -47,3 +49,5 @@ export const api = {
   review: (proofId, decision, note) => request('POST', `/api/proofs/${proofId}/review`, { decision, note }),
   signal: (id, type, payload) => request('POST', `/api/obligations/${id}/live/signal`, { type, payload }),
 };
+
+export const api = backend === 'local' ? createLocalApi(browserStores()) : serverApi;

@@ -1,7 +1,7 @@
 import { api, ApiError } from './api.js';
 import { h, toast, avatar, barbell, when, exerciseSummary, stakeLabel, pct, EXERCISES } from './ui.js';
-import { cameraProblem, openCamera, stopStream, Recorder, LiveLink } from './video.js';
-import { projectedReturn, validateStake, repLabel, MAX_REPS } from '/shared/core.js';
+import { cameraProblem, openCamera, stopStream, Recorder, LiveLink, liveIsSameDevice } from './video.js';
+import { projectedReturn, validateStake, repLabel, MAX_REPS } from './shared/core.js';
 
 const view = document.getElementById('view');
 const state = { me: null };
@@ -11,7 +11,7 @@ const onLeave = (fn) => cleanups.push(fn);
 // ---- boot ----------------------------------------------------------------
 
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
 }
 const offline = document.getElementById('offline');
 const syncOnline = () => (offline.hidden = navigator.onLine);
@@ -132,8 +132,20 @@ async function signInView() {
       h('label', { class: 'field', for: 'name' }, h('span', { class: 'label' }, 'Name'), name),
       h('button', { class: 'btn block', type: 'submit' }, 'Join')
     ),
-    h('p', { class: 'hint' }, 'This build has no passwords. Anyone on your network can pick any name, so keep it among friends.')
+    api.mode === 'local'
+      ? [
+          h('p', { class: 'hint' }, 'This is the web demo. Everything stays in this browser on this device, and there are no passwords. To play both sides, open a second tab and sign in there as someone else.'),
+          h('button', { type: 'button', class: 'btn quiet', onclick: resetDemo }, 'Reset demo data'),
+        ]
+      : h('p', { class: 'hint' }, 'This build has no passwords. Anyone on your network can pick any name, so keep it among friends.')
   );
+}
+
+async function resetDemo() {
+  if (!confirm('Reset the demo? This removes every market, bet and video you added in this browser.')) return;
+  await api.reset();
+  toast('Demo data reset.');
+  route();
 }
 
 // ---- markets -------------------------------------------------------------
@@ -588,7 +600,9 @@ function watchPanel(o, other, live, reload) {
   const message = h('div', { class: 'stage-message' }, `${other} isn’t live right now. Keep this page open and their camera shows up here when they start.`);
   const count = h('div', { class: 'rec-badge', hidden: true });
   const stage = h('div', { class: 'stage' }, video, message, h('div', { class: 'overlay' }, count));
-  const link = new LiveLink(o.id, {
+  let link = null;
+  try {
+    link = new LiveLink(o.id, 'viewer', {
     onRemoteStream: (stream) => {
       video.srcObject = stream;
       video.play().catch(() => {});
@@ -607,13 +621,19 @@ function watchPanel(o, other, live, reload) {
       toast(`${other} sent their video.`);
       reload();
     },
-  });
-  onLeave(() => link.close());
+    });
+  } catch {
+    message.textContent = `${other} hasn’t paid yet. Live viewing isn’t available in this browser, so check back for their video.`;
+  }
+  onLeave(() => link?.close());
   return h(
     'div',
     { class: 'panel' },
     h('h2', {}, `Waiting for ${other} to pay up`),
     h('p', { class: 'muted' }, `${other} can record a video, upload one, or do the reps live while you watch. You approve them either way.`),
+    liveIsSameDevice
+      ? h('p', { class: 'small muted' }, `In the web demo, live video works between two tabs on this device. Open another tab, sign in as ${other} and pick Do it live.`)
+      : null,
     stage,
     live.hostOnline ? h('p', { class: 'small muted' }, `${other} is connecting now.`) : null
   );
@@ -665,7 +685,10 @@ function cameraFlow(o, other, isLive, reload) {
 
   const video = h('video', { autoplay: true, playsinline: true, muted: true, class: 'mirror' });
   const badge = h('div', { class: 'rec-badge', hidden: true });
-  const message = h('div', { class: 'stage-message' }, isLive ? `Go live and ${other} can watch from their ledger. The session is recorded too, so they can approve it afterwards.` : 'Set your phone where it can see your whole body, then turn the camera on.');
+  const liveHint = liveIsSameDevice
+    ? `In the web demo, ${other} watches from another tab on this device: open one, sign in as ${other} and open this debt from the ledger. The session is recorded too, so they approve it afterwards.`
+    : `Go live and ${other} can watch from their ledger. The session is recorded too, so they can approve it afterwards.`;
+  const message = h('div', { class: 'stage-message' }, isLive ? liveHint : 'Set your phone where it can see your whole body, then turn the camera on.');
   const stage = h('div', { class: 'stage' }, video, message, h('div', { class: 'overlay' }, badge));
   const counter = h('button', { type: 'button', class: 'counter', hidden: true, onclick: () => tap() });
   const controls = h('div', { class: 'btn-row' });
@@ -695,7 +718,7 @@ function cameraFlow(o, other, isLive, reload) {
     video.classList.toggle('mirror', facing === 'user');
     message.hidden = true;
     if (isLive) {
-      link = new LiveLink(o.id, {
+      link = new LiveLink(o.id, 'host', {
         onPeer: ({ role, online }) => {
           if (role === 'viewer') peerLine.textContent = online ? `${other} is watching.` : `Waiting for ${other} to open the live view.`;
         },
