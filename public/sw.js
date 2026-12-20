@@ -1,6 +1,6 @@
 // Fitbet service worker: keeps the app shell available offline.
 // The API is always network-only, so balances and markets are never stale.
-const VERSION = 'fitbet-v4';
+const VERSION = 'fitbet-v5';
 // Relative to this file, so the app works at / and under a subpath like /fitbet/.
 const SHELL = [
   './',
@@ -29,7 +29,13 @@ const SHELL = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  // cache: 'reload' skips the browser's HTTP cache so a new version never installs old files.
+  event.waitUntil(
+    caches
+      .open(VERSION)
+      .then((c) => c.addAll(SHELL.map((path) => new Request(path, { cache: 'reload' }))))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', (event) => {
@@ -48,8 +54,10 @@ self.addEventListener('fetch', (event) => {
 
   // Network first, so a new version shows up on the next load; the cache
   // only answers when the network can't (offline, or a flaky connection).
+  // 'no-cache' revalidates with the server (cheap when nothing changed) instead of
+  // trusting the HTTP cache, which GitHub Pages sets to ten minutes.
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request, { cache: 'no-cache' })
       .then((res) => {
         if (res.ok) {
           const copy = res.clone();
