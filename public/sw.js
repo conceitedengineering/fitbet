@@ -1,6 +1,6 @@
 // Fitbet service worker: keeps the app shell available offline.
 // The API is always network-only, so balances and markets are never stale.
-const VERSION = 'fitbet-v3';
+const VERSION = 'fitbet-v4';
 // Relative to this file, so the app works at / and under a subpath like /fitbet/.
 const SHELL = [
   './',
@@ -46,24 +46,22 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET' || url.origin !== location.origin) return;
   if (url.pathname.includes('/api/') || url.pathname.includes('/media/')) return;
 
-  // Pages: network first so a new deploy shows up, cached shell when offline.
-  if (event.request.mode === 'navigate') {
-    event.respondWith(fetch(event.request).catch(() => caches.match(new URL('index.html', self.registration.scope))));
-    return;
-  }
-  // Static files: serve from cache, refresh in the background.
+  // Network first, so a new version shows up on the next load; the cache
+  // only answers when the network can't (offline, or a flaky connection).
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const fresh = fetch(event.request)
-        .then((res) => {
-          if (res.ok) {
-            const copy = res.clone();
-            caches.open(VERSION).then((c) => c.put(event.request, copy));
-          }
-          return res;
-        })
-        .catch(() => cached);
-      return cached || fresh;
-    })
+    fetch(event.request)
+      .then((res) => {
+        if (res.ok) {
+          const copy = res.clone();
+          caches.open(VERSION).then((c) => c.put(event.request, copy));
+        }
+        return res;
+      })
+      .catch(async () => {
+        const cached = await caches.match(event.request, { ignoreSearch: true });
+        if (cached) return cached;
+        if (event.request.mode === 'navigate') return caches.match(new URL('index.html', self.registration.scope));
+        return Response.error();
+      })
   );
 });
