@@ -15,7 +15,7 @@
       "binding": "DB",
       "database_name": "fitbet",
       // Replace with the id that `npx wrangler d1 create fitbet` prints.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "33ca6c8b-ae61-4fd9-b66d-9523f18b70fa",
       "migrations_dir": "worker/migrations"
     }
   ],
