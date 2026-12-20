@@ -59,7 +59,7 @@ export function MarketScreen({ id, me }) {
             <Share2 /> Share
           </Button>
         </div>
-        <h1 className="font-display max-w-[20ch] text-4xl leading-[0.95] font-extrabold sm:text-6xl">{m.question}</h1>
+        <h1 className="font-display max-w-[20ch] text-[clamp(2.5rem,9vw,4rem)] leading-[0.95] font-extrabold tracking-tight">{m.question}</h1>
         {m.details && <p className="text-muted-foreground max-w-prose">{m.details}</p>}
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <span className="text-muted-foreground">Made by {m.creatorName}</span>
@@ -112,7 +112,7 @@ function BetsCard({ bets, me }) {
           <ul className="divide-y">
             {[...bets].reverse().map((b) => (
               <li key={b.id} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
-                <span className={cn('h-6 w-2 shrink-0 rounded-sm', b.side === 'yes' ? 'bg-yes' : 'bg-no')} aria-hidden="true" />
+                <span className={cn('h-7 w-2.5 shrink-0 rounded-full', b.side === 'yes' ? 'bg-yes shadow-[0_0_12px_var(--yes)]' : 'bg-no shadow-[0_0_12px_var(--no)]')} aria-hidden="true" />
                 <span className="flex-1 font-semibold">
                   {b.userId === me.id ? 'You' : b.name} <span className="text-muted-foreground font-normal">bet {b.side}</span>
                 </span>
@@ -167,7 +167,7 @@ function BetForm({ market: m, bets, lockedSide, onDone }) {
                 value={s}
                 disabled={!!lockedSide && lockedSide !== s}
                 className={cn(
-                  'h-auto flex-col items-start gap-0 px-4 py-3 text-left',
+                  'h-auto flex-col items-start gap-0 rounded-[1.25rem] px-5 py-4 text-left',
                   s === 'yes' ? 'data-[state=on]:bg-yes data-[state=on]:border-yes' : 'data-[state=on]:bg-no data-[state=on]:border-no',
                   'data-[state=on]:text-white'
                 )}

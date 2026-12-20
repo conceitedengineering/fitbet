@@ -1,12 +1,19 @@
 // A very small client-side router on the History API.
 import { useEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
 
 const listeners = new Set();
 export function navigate(to, { replace = false } = {}) {
   if (to === location.pathname + location.search) return;
   history[replace ? 'replaceState' : 'pushState'](null, '', to);
-  window.scrollTo(0, 0);
-  listeners.forEach((fn) => fn());
+  const update = () => {
+    flushSync(() => listeners.forEach((fn) => fn()));
+    window.scrollTo(0, 0);
+  };
+  // A short cross-fade between screens where the browser supports it.
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (document.startViewTransition && !calm && !replace) document.startViewTransition(update);
+  else update();
 }
 
 export function usePath() {

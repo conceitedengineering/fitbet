@@ -71,14 +71,14 @@ function DebtList({ title, items, me, empty }) {
       {items.length === 0 ? (
         <p className="text-muted-foreground">{empty}</p>
       ) : (
-        <Card className="gap-0 py-0">
+        <Card className="gap-0 overflow-hidden py-0">
           <ul className="divide-y">
             {items.map((o) => {
               const iOwe = o.debtorId === me.id;
               const label = EXERCISES[o.exercise]?.label ?? o.exercise;
               return (
                 <li key={o.id}>
-                  <Link to={`/debts/${o.id}`} className="hover:bg-muted/50 flex items-center gap-4 px-4 py-3.5 transition-colors">
+                  <Link to={`/debts/${o.id}`} className="hover:bg-accent flex items-center gap-4 px-5 py-4 transition-colors">
                     <span className="font-display w-12 text-right text-3xl leading-none font-extrabold">{o.reps}</span>
                     <span className="min-w-0 flex-1">
                       <span className="block font-semibold">{iOwe ? `${label} you owe ${o.creditorName}` : `${label} ${o.debtorName} owes you`}</span>

@@ -15,9 +15,9 @@ export function Empty({ title, children, action }) {
 export function Loading() {
   return (
     <div className="flex flex-col gap-3" aria-busy="true" aria-label="Loading">
-      <div className="bg-muted h-8 w-40 animate-pulse rounded-md" />
-      <div className="bg-muted h-36 animate-pulse rounded-xl" />
-      <div className="bg-muted h-36 animate-pulse rounded-xl" />
+      <div className="bg-muted h-10 w-44 animate-pulse rounded-full" />
+      <div className="glass h-36 animate-pulse rounded-[1.75rem]" />
+      <div className="glass h-36 animate-pulse rounded-[1.75rem]" />
     </div>
   );
 }

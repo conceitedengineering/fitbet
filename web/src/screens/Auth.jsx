@@ -11,8 +11,8 @@ export function AuthScreen({ onSignedIn }) {
   return (
     <div className="pt-safe mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 px-4 py-10">
       <div>
-        <div className="wordmark font-display mb-8 inline-block text-4xl leading-none font-extrabold italic">fitbet</div>
-        <h1 className="font-display text-6xl leading-[0.9] font-extrabold">Bet reps, not money.</h1>
+        <div className="wordmark font-display mb-10 inline-block text-4xl leading-none font-extrabold italic">fitbet</div>
+        <h1 className="font-display text-[clamp(3.5rem,16vw,5.5rem)] leading-[0.88] font-extrabold tracking-tight">Bet reps, not money.</h1>
         <p className="text-muted-foreground mt-3 text-lg">
           Pick a side on a yes or no question and stake push-ups, pull-ups or burpees. If you’re wrong, you pay up on video.
         </p>

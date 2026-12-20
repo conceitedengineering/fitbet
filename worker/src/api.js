@@ -2,6 +2,7 @@
 // and a Durable Object namespace for live sessions (env.LIVE).
 // Native apps can use the same endpoints; see the README.
 import { EXERCISES, pools, settle, validateStake } from '../../shared/core.js';
+import { supportsCv } from '../../shared/repcount.js';
 import { hashPasscode, checkPasscode, newToken, sha256 } from './auth.js';
 
 const COOKIE = 'fitbet_session';
@@ -360,6 +361,7 @@ async function obligationView(ctx, o) {
       mime: p.mime,
       size: p.size,
       repsCounted: p.reps_counted,
+      cvReps: p.cv_reps,
       note: p.note,
       status: p.status,
       reviewNote: p.review_note,
@@ -391,6 +393,10 @@ route('POST', '/api/obligations/:id/proofs', async (ctx) => {
   if (bytes.length > MAX_VIDEO_BYTES) fail(413, 'That video is over 30 MB. Record it in Fitbet, or trim it and try again.');
   const countedRaw = h.get('X-Reps-Counted');
   const counted = countedRaw == null || countedRaw === '' ? null : Number(countedRaw);
+  // The camera count is only kept for exercises the app can count on camera.
+  const cvRaw = h.get('X-CV-Reps');
+  const cv = cvRaw == null || cvRaw === '' ? null : Number(cvRaw);
+  const cvReps = supportsCv(o.exercise) && Number.isInteger(cv) && cv >= 0 && cv <= 10000 ? cv : null;
   let note = '';
   try {
     note = decodeURIComponent(h.get('X-Note') || '').slice(0, 500);
@@ -412,8 +418,8 @@ route('POST', '/api/obligations/:id/proofs', async (ctx) => {
   }
   writes.push(
     ctx.db
-      .prepare('INSERT INTO proofs (obligation_id, kind, video_id, reps_counted, note) VALUES (?, ?, ?, ?, ?)')
-      .bind(o.id, kind, videoId, Number.isInteger(counted) && counted >= 0 ? counted : null, note),
+      .prepare('INSERT INTO proofs (obligation_id, kind, video_id, reps_counted, cv_reps, note) VALUES (?, ?, ?, ?, ?, ?)')
+      .bind(o.id, kind, videoId, Number.isInteger(counted) && counted >= 0 ? counted : null, cvReps, note),
     ctx.db.prepare("UPDATE obligations SET status = 'submitted' WHERE id = ?").bind(o.id)
   );
   try {

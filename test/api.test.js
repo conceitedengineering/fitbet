@@ -124,7 +124,7 @@ test('a market runs from bets to verified reps, with video', async () => {
 
   // A video bigger than one chunk, so it is split and joined back together.
   const video = new Uint8Array(CHUNK_BYTES + 1234).map((_, i) => i % 251);
-  const headers = { 'Content-Type': 'video/mp4', 'X-Proof-Kind': 'recorded', 'X-Reps-Counted': '10', 'X-Note': encodeURIComponent('Rooftop, full range') };
+  const headers = { 'Content-Type': 'video/mp4', 'X-Proof-Kind': 'recorded', 'X-Reps-Counted': '10', 'X-CV-Reps': '9', 'X-Note': encodeURIComponent('Rooftop, full range') };
   assert.equal((await call('POST', `/api/obligations/${debt.id}/proofs`, { token: theo.token, body: video, headers })).status, 403);
   assert.equal((await call('POST', `/api/obligations/${debt.id}/proofs`, { token: maya.token, body: video, headers: { ...headers, 'Content-Type': 'text/plain' } })).status, 415);
   const sent = await call('POST', `/api/obligations/${debt.id}/proofs`, { token: maya.token, body: video, headers });
@@ -133,6 +133,7 @@ test('a market runs from bets to verified reps, with video', async () => {
   const proof = sent.body.obligation.proofs[0];
   assert.equal(proof.note, 'Rooftop, full range');
   assert.equal(proof.repsCounted, 10);
+  assert.equal(proof.cvReps, null, 'burpees have no camera count, so one sent anyway is dropped');
   assert.equal(await env.DB.prepare('SELECT count(*) AS n FROM video_chunks').first('n'), 2);
   assert.deepEqual(notices.at(-1), { room: `obligation-${debt.id}`, event: 'proof', data: {} });
 
@@ -230,4 +231,20 @@ test('the live endpoint checks who is calling', async () => {
   assert.equal(forwarded, 'https://live/connect?role=host', 'the person who owes is the host');
   await call('GET', '/api/obligations/1/live', { token: b.token, headers: { Upgrade: 'websocket' } });
   assert.equal(forwarded, 'https://live/connect?role=viewer');
+});
+
+test('camera counts are kept for push-ups and pull-ups', async () => {
+  const a = await signup('cvhost');
+  const b = await signup('cvpay');
+  const { body } = await call('POST', '/api/markets', { token: a.token, body: { question: 'Will the camera count?', closesAt: '2027-01-05T00:00:00Z' } });
+  await call('POST', `/api/markets/${body.market.id}/bets`, { token: a.token, body: { side: 'yes', exercise: 'pushups', reps: 5 } });
+  await call('POST', `/api/markets/${body.market.id}/bets`, { token: b.token, body: { side: 'no', exercise: 'pullups', reps: 4 } });
+  await call('POST', `/api/markets/${body.market.id}/resolve`, { token: a.token, body: { outcome: 'yes' } });
+  const send = (cv) =>
+    call('POST', '/api/obligations/1/proofs', { token: b.token, body: new Uint8Array([1, 2]), headers: { 'Content-Type': 'video/mp4', 'X-Proof-Kind': 'recorded', 'X-CV-Reps': cv } });
+  const sent = await send('4');
+  assert.equal(sent.body.obligation.proofs[0].cvReps, 4);
+  await call('POST', `/api/proofs/${sent.body.obligation.proofs[0].id}/review`, { token: a.token, body: { decision: 'reject', note: 'again' } });
+  const odd = await send('lots');
+  assert.equal(odd.body.obligation.proofs[0].cvReps, null);
 });

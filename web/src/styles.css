@@ -13,25 +13,36 @@
 @font-face { font-family: 'Barlow Condensed'; src: url(/fonts/barlow-condensed-latin-800-italic.woff2) format('woff2'); font-weight: 800; font-style: italic; font-display: swap; }
 
 :root {
-  --radius: 0.75rem;
-  --background: #eceff2;
-  --foreground: #22252a;
-  --card: #fbfcfc;
-  --card-foreground: #22252a;
-  --popover: #ffffff;
-  --popover-foreground: #22252a;
-  --primary: #22252a;
-  --primary-foreground: #f3f5f7;
-  --secondary: #e0e4e8;
-  --secondary-foreground: #22252a;
-  --muted: #e0e4e8;
-  --muted-foreground: #5c626b;
-  --accent: #e0e4e8;
-  --accent-foreground: #22252a;
+  --radius: 1rem;
+  --background: #eef1f5;
+  --foreground: #1c1f24;
+  --card: rgb(255 255 255 / 0.62);
+  --card-foreground: #1c1f24;
+  --popover: rgb(255 255 255 / 0.82);
+  --popover-foreground: #1c1f24;
+  --primary: #1c1f24;
+  --primary-foreground: #f6f7f9;
+  --secondary: rgb(28 31 36 / 0.06);
+  --secondary-foreground: #1c1f24;
+  --muted: rgb(28 31 36 / 0.06);
+  --muted-foreground: #5a616b;
+  --accent: rgb(28 31 36 / 0.07);
+  --accent-foreground: #1c1f24;
   --destructive: #c8203a;
-  --border: #d8dde2;
-  --input: #cfd5db;
+  --border: rgb(28 31 36 / 0.1);
+  --input: rgb(28 31 36 / 0.14);
+  --field: rgb(255 255 255 / 0.72);
   --ring: #2459e0;
+
+  /* Liquid glass: a frosted fill, a bright top edge and a soft drop shadow. */
+  --glass: rgb(255 255 255 / 0.55);
+  --glass-strong: rgb(255 255 255 / 0.75);
+  --glass-edge: rgb(255 255 255 / 0.8);
+  --glass-line: rgb(255 255 255 / 0.55);
+  --glass-shadow: 0 1px 1px rgb(20 24 40 / 0.04), 0 12px 32px -12px rgb(20 24 40 / 0.22);
+  --glow-yes: rgb(36 89 224 / 0.22);
+  --glow-no: rgb(224 40 60 / 0.16);
+  --glow-owed: rgb(244 194 27 / 0.16);
 
   --yes: #2459e0;
   --yes-foreground: #ffffff;
@@ -44,6 +55,45 @@
   --paid: #1e9e5a;
   --paid-foreground: #ffffff;
   --paid-ink: #12643a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0c0e12;
+    --foreground: #f1f3f6;
+    --card: rgb(36 40 48 / 0.55);
+    --card-foreground: #f1f3f6;
+    --popover: rgb(30 33 40 / 0.88);
+    --popover-foreground: #f1f3f6;
+    --primary: #f1f3f6;
+    --primary-foreground: #121418;
+    --secondary: rgb(255 255 255 / 0.08);
+    --secondary-foreground: #f1f3f6;
+    --muted: rgb(255 255 255 / 0.07);
+    --muted-foreground: #a3aab4;
+    --accent: rgb(255 255 255 / 0.1);
+    --accent-foreground: #f1f3f6;
+    --destructive: #ff5a6e;
+    --border: rgb(255 255 255 / 0.1);
+    --input: rgb(255 255 255 / 0.14);
+    --field: rgb(255 255 255 / 0.06);
+    --ring: #6e95ff;
+    --glass: rgb(34 38 46 / 0.5);
+    --glass-strong: rgb(34 38 46 / 0.72);
+    --glass-edge: rgb(255 255 255 / 0.16);
+    --glass-line: rgb(255 255 255 / 0.09);
+    --glass-shadow: 0 1px 1px rgb(0 0 0 / 0.3), 0 16px 40px -12px rgb(0 0 0 / 0.6);
+    --glow-yes: rgb(60 110 255 / 0.28);
+    --glow-no: rgb(255 60 80 / 0.2);
+    --glow-owed: rgb(244 194 27 / 0.1);
+    --yes: #3d6ff0;
+    --yes-ink: #8eacff;
+    --no: #f0364b;
+    --no-ink: #ff8c99;
+    --owed-ink: #f6d36a;
+    --paid: #22b066;
+    --paid-ink: #6fdca1;
+  }
 }
 
 @theme inline {
@@ -67,6 +117,9 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-field: var(--field);
+  --color-glass: var(--glass);
+  --color-glass-strong: var(--glass-strong);
   --color-yes: var(--yes);
   --color-yes-foreground: var(--yes-foreground);
   --color-yes-ink: var(--yes-ink);
@@ -86,9 +139,66 @@
 
 @layer base {
   * { @apply border-border outline-ring/50; }
-  html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
-  body { @apply bg-background text-foreground font-sans antialiased; font-variant-numeric: tabular-nums; }
+  html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; color-scheme: light dark; }
+  body { @apply text-foreground font-sans antialiased; background: var(--background); font-variant-numeric: tabular-nums; }
   h1, h2, h3 { text-wrap: balance; }
+
+  /* Soft coloured light behind the glass: blue from the top left, red from the
+     bottom right, like the two sides of the bar. Fixed so it stays put on scroll. */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: -20vmax;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(40vmax 40vmax at 18% 12%, var(--glow-yes), transparent 70%),
+      radial-gradient(42vmax 42vmax at 88% 92%, var(--glow-no), transparent 70%),
+      radial-gradient(30vmax 30vmax at 75% 30%, var(--glow-owed), transparent 70%);
+    filter: blur(20px);
+  }
+}
+
+@layer components {
+  /* Frosted surface with a bright top edge. */
+  .glass {
+    background: var(--glass);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    backdrop-filter: blur(24px) saturate(180%);
+    border: 1px solid var(--glass-line);
+    box-shadow: inset 0 1px 0 var(--glass-edge), var(--glass-shadow);
+  }
+  .glass-strong {
+    background: var(--glass-strong);
+    -webkit-backdrop-filter: blur(30px) saturate(190%);
+    backdrop-filter: blur(30px) saturate(190%);
+    border: 1px solid var(--glass-line);
+    box-shadow: inset 0 1px 0 var(--glass-edge), var(--glass-shadow);
+  }
+  /* A curved specular sheen along the top of buttons and pills. */
+  .sheen { position: relative; isolation: isolate; }
+  .sheen::after {
+    content: '';
+    position: absolute;
+    inset: 1px 1px 50% 1px;
+    border-radius: inherit;
+    background: linear-gradient(to bottom, rgb(255 255 255 / 0.32), rgb(255 255 255 / 0));
+    pointer-events: none;
+    z-index: 1;
+  }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass, .glass-strong { background: var(--popover); }
+}
+
+/* Screen changes cross-fade with a slight lift. */
+::view-transition-old(root) { animation: 160ms ease-in both vt-out; }
+::view-transition-new(root) { animation: 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both vt-in; }
+@keyframes vt-out { to { opacity: 0; transform: scale(0.99); } }
+@keyframes vt-in { from { opacity: 0; transform: translateY(8px) scale(1.005); } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 }
 
 /* The wordmark's underline is a bar with a blue and a red plate on it. */

@@ -36,11 +36,12 @@ export const api = {
   resolve: (id, outcome) => request('POST', `/api/markets/${id}/resolve`, { outcome }),
   ledger: () => request('GET', '/api/ledger'),
   obligation: (id) => request('GET', `/api/obligations/${id}`),
-  sendProof: (id, blob, { kind, repsCounted, note }) =>
+  sendProof: (id, blob, { kind, repsCounted, cvReps, note }) =>
     request('POST', `/api/obligations/${id}/proofs`, blob, {
       'Content-Type': (blob.type || 'video/webm').split(';')[0],
       'X-Proof-Kind': kind,
       'X-Reps-Counted': repsCounted == null ? '' : String(repsCounted),
+      'X-CV-Reps': cvReps == null ? '' : String(cvReps),
       'X-Note': encodeURIComponent(note || ''),
     }),
   review: (proofId, decision, note) => request('POST', `/api/proofs/${proofId}/review`, { decision, note }),

@@ -10,12 +10,13 @@ It runs on Cloudflare's free plan, and it's a progressive web app, so it install
 
 | Part | What it uses | Free plan limits that matter |
 | --- | --- | --- |
-| Web app | React, Tailwind and shadcn/ui, built with Vite; PWA via `vite-plugin-pwa` | Static files are served free |
+| Web app | React, Tailwind and shadcn/ui with a frosted-glass theme (light and dark), built with Vite; PWA via `vite-plugin-pwa` | Static files are served free |
 | API | One Cloudflare Worker (`worker/src`) | 100,000 requests a day, 10 ms CPU per request |
 | Data | Cloudflare D1 (SQLite) | 5 GB storage, 5 million rows read and 100,000 rows written a day |
 | Proof videos | Stored in D1 too, split into 1.9 MB chunks | Clips are capped at 30 MB; in-app recording runs at about 6 MB a minute |
 | Live video | WebRTC between the two phones; a SQLite-backed Durable Object passes the setup messages | Durable Objects with SQLite storage are on the free plan |
 | Sign-in | Username and passcode, hashed with PBKDF2; sessions in an HttpOnly cookie | |
+| Camera rep counting | MediaPipe Pose Landmarker (lite) running in the browser, push-ups and pull-ups only | Runs on the phone; the runtime is served by Fitbet and the 5 MB model comes from Google's model storage, cached after first use |
 
 Nothing here needs a card on file. If videos outgrow D1 later, Cloudflare R2 would be the next step, but R2 asks for billing details even on its free tier.
 
@@ -69,11 +70,21 @@ The logic is in `shared/core.js`, used by both the Worker and the web app, and t
 
 ## Paying up
 
-- **Record**: record in the browser (mp4 on Safari, webm elsewhere) at a size that keeps files small. Tap the big counter after each rep. Recording stops itself at three minutes.
+- **Record**: record in the browser (mp4 on Safari, webm elsewhere) at a size that keeps files small. Recording stops itself at three minutes. For push-ups and pull-ups the camera counts reps for you (below); for everything else, tap the big counter after each rep.
 - **Upload**: send a clip you already filmed, up to 30 MB.
 - **Live**: the person you owe opens the debt and watches your camera in real time, with your rep count on their screen. It's recorded too and sent when you finish.
 
 Only the person owed can approve, and they can ask for a redo with a note. Only the two people involved can see a debt or its videos.
+
+### Camera rep counting
+
+For push-ups and pull-ups, Fitbet tracks your arms with an on-device pose model while you record or go live, and counts reps as you do them. The count is saved with the video, and the person approving sees "The camera counted N of M reps" above it.
+
+- **Push-up:** a rep counts when your elbows bend past 100° and you come back up past 150°.
+- **Pull-up:** a rep counts when your chin gets above your hands with elbows bent, and the next needs you to hang with straight arms first.
+- The rules are in `shared/repcount.js` and tested in `test/repcount.test.js`.
+
+It's an aid, not a referee: the count is worked out on the phone that recorded it, so the person owed still watches the video and decides. Uploaded clips aren't counted. If the model can't load, recording falls back to tapping.
 
 ## Project layout
 
@@ -109,7 +120,7 @@ JSON over HTTP. Sign-in sets an HttpOnly cookie; native apps can send the return
 | POST | `/api/markets/:id/resolve` | `{ outcome: yes\|no\|void }` | Creator only; creates the debts |
 | GET | `/api/ledger` | | Your debts both ways, with totals per exercise |
 | GET | `/api/obligations/:id` | | One debt with its videos |
-| POST | `/api/obligations/:id/proofs` | raw video | Headers: `Content-Type: video/*`, `X-Proof-Kind: recorded\|upload\|live`, optional `X-Reps-Counted`, `X-Note` (URI-encoded) |
+| POST | `/api/obligations/:id/proofs` | raw video | Headers: `Content-Type: video/*`, `X-Proof-Kind: recorded\|upload\|live`, optional `X-Reps-Counted` (tapped), `X-CV-Reps` (camera count, push-ups and pull-ups only), `X-Note` (URI-encoded) |
 | GET | `/api/proofs/:id/video` | | The video, with Range support |
 | POST | `/api/proofs/:id/review` | `{ decision: approve\|reject, note }` | Person owed only; rejecting needs a note |
 | GET (WebSocket) | `/api/obligations/:id/live` | | Live session: receives `hello`, `peer`, `signal`, `proof`, `review`; sends `{ type: offer\|answer\|ice\|reps\|bye, payload }` |
@@ -122,5 +133,5 @@ Errors come back as `{ "error": "message" }` with a 4xx status.
 - **Passcode reset.** There's no email, so a forgotten passcode means a new account.
 - **Live video on strict networks.** Live sessions use public STUN servers, which work on most home and mobile networks. Some networks need a TURN relay, which isn't set up.
 - **Notifications.** Nobody is told when a market resolves or a video arrives, except during a live session. Web push would fit.
-- **Automatic rep counting.** Reps are counted by tapping.
+- **Camera counting for other exercises.** Only push-ups and pull-ups are counted on camera; the rest are tapped.
 - **Native apps.** Not started; the API above is meant to serve them.

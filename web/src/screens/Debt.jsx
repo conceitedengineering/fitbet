@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Camera, ChevronLeft, Radio, SwitchCamera, Upload } from 'lucide-react';
+import { Camera, ChevronLeft, Radio, ScanLine, SwitchCamera, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import { repLabel } from '@shared/core.js';
+import { supportsCv } from '@shared/repcount.js';
 import { api } from '@/lib/api';
 import { useLoad } from '@/lib/useLoad';
 import { Link } from '@/lib/router';
@@ -36,7 +37,7 @@ export function DebtScreen({ id, me }) {
         </CardHeader>
         {latest && (
           <CardContent>
-            <Proof proof={latest} />
+            <Proof proof={latest} owed={o.reps} />
           </CardContent>
         )}
       </Card>
@@ -49,7 +50,7 @@ export function DebtScreen({ id, me }) {
           <CardDescription>You’ll see it here when they approve it or ask for a redo.</CardDescription>
         </CardHeader>
         <CardContent>
-          <Proof proof={latest} />
+          <Proof proof={latest} owed={o.reps} />
         </CardContent>
       </Card>
     ) : (
@@ -101,7 +102,7 @@ export function DebtScreen({ id, me }) {
           </CardHeader>
           <CardContent className="flex flex-col gap-6">
             {o.proofs.slice(1).map((p) => (
-              <Proof key={p.id} proof={p} />
+              <Proof key={p.id} proof={p} owed={o.reps} />
             ))}
           </CardContent>
         </Card>
@@ -110,17 +111,31 @@ export function DebtScreen({ id, me }) {
   );
 }
 
-function Proof({ proof }) {
+function Proof({ proof, owed }) {
   const kind = { recorded: 'Recorded in Fitbet', upload: 'Uploaded clip', live: 'Recorded during a live session' }[proof.kind];
   return (
     <div className="flex flex-col gap-2">
-      {proof.url && <video src={proof.url} controls playsInline preload="metadata" className="bg-primary max-h-[60dvh] w-full rounded-lg" />}
+      {proof.url && <video src={proof.url} controls playsInline preload="metadata" className="max-h-[60dvh] w-full rounded-2xl bg-[#121418]" />}
+      {proof.cvReps != null && <CvVerdict counted={proof.cvReps} owed={owed} />}
       <p className="text-muted-foreground text-sm">
         {kind}
-        {proof.repsCounted != null && `, ${proof.repsCounted} reps counted`}.
+        {proof.repsCounted != null && `, ${proof.repsCounted} reps tapped`}.
       </p>
       {proof.note && <p>{proof.note}</p>}
       {proof.status === 'rejected' && <p className="text-no-ink text-sm font-medium">Sent back: {proof.reviewNote}</p>}
+    </div>
+  );
+}
+
+function CvVerdict({ counted, owed }) {
+  const full = counted >= owed;
+  return (
+    <div className={cn('flex items-center gap-3 rounded-2xl px-4 py-3', full ? 'bg-paid/12 text-paid-ink' : 'bg-owed/20 text-owed-ink')}>
+      <ScanLine className="size-5 shrink-0" />
+      <p className="text-sm font-semibold">
+        The camera counted {counted} of {owed} reps.{' '}
+        <span className="font-normal opacity-80">{full ? 'Watch it to be sure.' : 'Watch it to check the rest.'}</span>
+      </p>
     </div>
   );
 }
@@ -147,7 +162,7 @@ function Review({ obligation: o, proof, onDone }) {
         <CardDescription>Watch the video, then approve it or ask for a redo.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <Proof proof={proof} />
+        <Proof proof={proof} owed={o.reps} />
         <div className="grid gap-2">
           <Label htmlFor="review-note">Note</Label>
           <Textarea id="review-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Needed if you ask for a redo" />
@@ -180,7 +195,7 @@ function Watch({ obligation: o, other, onDone }) {
           setLive(true);
         },
         onPeer: ({ role, online }) => role === 'host' && !online && setLive(false),
-        onReps: ({ count: n }) => setCount(n),
+        onReps: ({ count: n, cv }) => setCount({ n, cv }),
         onProof: () => {
           toast(`${other} sent their video.`);
           onDone();
@@ -206,7 +221,7 @@ function Watch({ obligation: o, other, onDone }) {
           {!live && <StageMessage>{other} isn’t live right now.</StageMessage>}
           {live && (
             <RecBadge>
-              Live{count != null && `, ${count} of ${o.reps}`}
+              Live{count != null && `, ${count.n} of ${o.reps}${count.cv ? ' counted by camera' : ''}`}
             </RecBadge>
           )}
         </Stage>
@@ -248,14 +263,14 @@ function PayUp({ obligation: o, other, onDone }) {
 }
 
 function Stage({ children }) {
-  return <div className="bg-primary relative mx-auto aspect-[3/4] max-h-[65dvh] w-full overflow-hidden rounded-xl sm:aspect-video">{children}</div>;
+  return <div className="relative mx-auto aspect-[3/4] max-h-[65dvh] w-full overflow-hidden rounded-[1.5rem] bg-[#121418] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08),0_20px_40px_-20px_rgb(0_0_0/0.5)] sm:aspect-video">{children}</div>;
 }
 function StageMessage({ children }) {
-  return <div className="text-primary-foreground/85 absolute inset-0 grid place-items-center p-8 text-center text-balance">{children}</div>;
+  return <div className="absolute inset-0 grid place-items-center p-8 text-center text-balance text-white/85">{children}</div>;
 }
 function RecBadge({ children }) {
   return (
-    <div className="absolute top-3 left-3 inline-flex items-center gap-2 rounded-full bg-black/55 px-3 py-1 text-sm font-semibold text-white">
+    <div className="absolute top-3 left-3 inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/35 px-3 py-1.5 text-sm font-semibold text-white backdrop-blur-xl">
       <span className="rec-dot bg-no size-2.5 rounded-full" />
       {children}
     </div>
@@ -277,14 +292,39 @@ function CameraFlow({ obligation: o, other, live = false, onDone }) {
   const [watching, setWatching] = useState(false);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
+  // Camera counting for push-ups and pull-ups. Falls back to tapping if the model can't load.
+  const cv = supportsCv(o.exercise);
+  const canvas = useRef(null);
+  const pose = useRef(null);
+  const tracker = useRef(null);
+  const [cvState, setCvState] = useState(cv ? 'idle' : 'off'); // idle, loading, ready, failed, off
+  const [tracking, setTracking] = useState(true);
+  const [cvCount, setCvCount] = useState(null);
+  const counting = cv && cvState === 'ready';
 
   useEffect(
     () => () => {
+      tracker.current?.stop();
       stopStream(stream.current);
       link.current?.close();
     },
     []
   );
+
+  function loadCounter() {
+    if (!cv || pose.current || cvState === 'loading') return;
+    setCvState('loading');
+    import('@/lib/pose')
+      .then((m) => m.loadPose())
+      .then((landmarker) => {
+        pose.current = landmarker;
+        setCvState('ready');
+      })
+      .catch((err) => {
+        console.warn('Pose model failed to load', err);
+        setCvState('failed');
+      });
+  }
 
   useEffect(() => {
     if (phase !== 'recording') return;
@@ -312,6 +352,7 @@ function CameraFlow({ obligation: o, other, live = false, onDone }) {
     v.muted = true;
     v.controls = false;
     v.play().catch(() => {});
+    loadCounter();
     if (live) {
       link.current?.close();
       link.current = new LiveLink(o.id, 'host', {
@@ -326,11 +367,33 @@ function CameraFlow({ obligation: o, other, live = false, onDone }) {
     recorder.current = new Recorder(stream.current);
     recorder.current.start();
     setCount(0);
+    setCvCount(null);
     setSeconds(0);
+    if (counting) {
+      setCvCount(0);
+      import('@/lib/pose').then(({ PoseCounter }) => {
+        tracker.current = new PoseCounter(pose.current, o.exercise, {
+          video: video.current,
+          canvas: canvas.current,
+          onUpdate: ({ count: n, tracking: t }) => {
+            setTracking(t);
+            setCvCount((prev) => {
+              if (n !== prev) link.current?.send('reps', { count: n, cv: true });
+              return n;
+            });
+          },
+        });
+        tracker.current.start();
+      });
+    }
     setPhase('recording');
   }
 
   async function stop() {
+    if (tracker.current) {
+      setCvCount(tracker.current.stop());
+      tracker.current = null;
+    }
     const b = await recorder.current.stop();
     setBlob(b);
     if (!live) {
@@ -358,7 +421,7 @@ function CameraFlow({ obligation: o, other, live = false, onDone }) {
     if (blob.size > MAX_UPLOAD_BYTES) return toast('That video is over 30 MB. Record a shorter one.');
     setBusy(true);
     try {
-      await api.sendProof(o.id, blob, { kind: live ? 'live' : 'recorded', repsCounted: count, note });
+      await api.sendProof(o.id, blob, { kind: live ? 'live' : 'recorded', repsCounted: counting ? null : count, cvReps: cvCount, note });
       toast(`Sent. ${other} will review it.`);
       onDone();
     } catch (err) {
@@ -374,6 +437,13 @@ function CameraFlow({ obligation: o, other, live = false, onDone }) {
     <div className="flex flex-col gap-3">
       <Stage>
         <video ref={video} autoPlay playsInline muted className={cn('size-full object-cover', facing === 'user' && phase !== 'review' && '-scale-x-100')} />
+        <canvas ref={canvas} className={cn('pointer-events-none absolute inset-0 size-full', facing === 'user' && '-scale-x-100')} aria-hidden="true" />
+        {cv && phase === 'ready' && (
+          <div className="absolute bottom-3 left-3 inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/35 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-xl">
+            <ScanLine className="size-4" />
+            {cvState === 'loading' ? 'Getting the rep counter ready…' : cvState === 'ready' ? 'Rep counter ready. Keep your arms in view.' : 'Rep counter unavailable, tap to count instead.'}
+          </div>
+        )}
         {phase === 'off' && (
           <StageMessage>
             {message ||
@@ -394,13 +464,27 @@ function CameraFlow({ obligation: o, other, live = false, onDone }) {
         )}
       </Stage>
 
-      {phase === 'recording' && (
+      {phase === 'recording' && counting && (
+        <div
+          className={cn(
+            'sheen font-display flex w-full items-baseline justify-center gap-3 rounded-[1.5rem] px-4 py-4 text-6xl leading-none font-extrabold transition-colors duration-300',
+            (cvCount ?? 0) >= o.reps ? 'bg-paid text-paid-foreground' : 'bg-owed text-[#1c1f24]'
+          )}
+          aria-live="polite"
+        >
+          {cvCount ?? 0}
+          <span className="font-sans text-base font-semibold">
+            {(cvCount ?? 0) >= o.reps ? `of ${o.reps}, that’s all of them` : tracking ? `of ${o.reps}, counted by camera` : 'step back so your arms are in view'}
+          </span>
+        </div>
+      )}
+      {phase === 'recording' && !counting && (
         <button
           type="button"
           onClick={tap}
           className={cn(
-            'font-display flex w-full touch-manipulation items-baseline justify-center gap-3 rounded-xl px-4 py-4 text-6xl leading-none font-extrabold transition-colors select-none active:scale-[0.99]',
-            done ? 'bg-paid text-paid-foreground' : 'bg-owed text-foreground'
+            'sheen font-display flex w-full touch-manipulation items-baseline justify-center gap-3 rounded-[1.5rem] px-4 py-4 text-6xl leading-none font-extrabold transition-all duration-200 select-none active:scale-[0.98]',
+            done ? 'bg-paid text-paid-foreground' : 'bg-owed text-[#1c1f24]'
           )}
         >
           {count}
@@ -428,7 +512,7 @@ function CameraFlow({ obligation: o, other, live = false, onDone }) {
       {phase === 'review' && (
         <div className="flex flex-col gap-3">
           <p>
-            You counted {count} of {o.reps}. The video is {(blob.size / 1048576).toFixed(1)} MB.
+            {counting ? `The camera counted ${cvCount ?? 0} of ${o.reps}.` : `You counted ${count} of ${o.reps}.`} The video is {(blob.size / 1048576).toFixed(1)} MB.
           </p>
           <div className="grid gap-2">
             <Label htmlFor="rec-note">Note</Label>
@@ -483,7 +567,7 @@ function UploadFlow({ obligation: o, other, onDone }) {
         <Input id="clip" type="file" accept="video/*" onChange={pick} className="h-auto py-2" />
         <p className="text-muted-foreground text-xs">Up to 30 MB, which is about a minute of phone video. Longer clips: record them here instead.</p>
       </div>
-      {url && <video src={url} controls playsInline className="bg-primary max-h-[50dvh] w-full rounded-lg" />}
+      {url && <video src={url} controls playsInline className="max-h-[50dvh] w-full rounded-2xl bg-[#121418]" />}
       <div className="grid gap-2">
         <Label htmlFor="counted">Reps in the clip</Label>
         <Input id="counted" type="number" inputMode="numeric" min={0} value={counted} onChange={(e) => setCounted(e.target.value)} className="w-32" />

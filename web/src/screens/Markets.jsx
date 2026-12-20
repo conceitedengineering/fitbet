@@ -58,7 +58,7 @@ function MarketCard({ market: m }) {
   return (
     <Link
       to={`/m/${m.id}`}
-      className="bg-card hover:border-foreground/20 focus-visible:ring-ring/50 flex flex-col gap-4 rounded-xl border p-5 shadow-xs transition-colors outline-none focus-visible:ring-[3px]"
+      className="glass focus-visible:ring-ring/50 flex flex-col gap-4 rounded-[1.75rem] p-5 transition-all duration-300 ease-out outline-none hover:-translate-y-0.5 focus-visible:ring-[3px] active:scale-[0.99]"
     >
       <div className="flex items-start justify-between gap-3">
         <h2 className="font-display text-2xl leading-tight font-bold">{m.question}</h2>
